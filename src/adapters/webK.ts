@@ -72,6 +72,14 @@ export const webKAdapter: TelegramAdapter = {
   },
 
   isRestrictedChat(root: ParentNode): boolean {
+    if (root.nodeType === 9) {
+      const activeChat = root.querySelector('.chat.active') ?? root.querySelector('#column-center');
+      if (!activeChat) return false;
+      return Boolean(
+        activeChat.matches(WEBK_RESTRICTED_SELECTOR) ||
+        activeChat.querySelector(WEBK_RESTRICTED_SELECTOR),
+      );
+    }
     return Boolean(root.querySelector(WEBK_RESTRICTED_SELECTOR));
   },
 
@@ -116,14 +124,13 @@ export const webKAdapter: TelegramAdapter = {
         ? Math.round(videoEl.duration)
         : parseDurationLabel(durationText);
 
-    const chatTitle = item.ownerDocument
+    const chatScope = item.closest('.chat');
+    const chatTitle = (chatScope ?? item.ownerDocument)
       .querySelector('.chat-info .peer-title, .top .peer-title')
       ?.textContent?.trim();
 
     const restricted = Boolean(
-      item.closest(WEBK_RESTRICTED_SELECTOR) ||
-      bubble?.matches(WEBK_RESTRICTED_SELECTOR) ||
-      this.isRestrictedChat(item.ownerDocument),
+      item.closest(WEBK_RESTRICTED_SELECTOR) || bubble?.matches(WEBK_RESTRICTED_SELECTOR),
     );
 
     const monthLabel = item

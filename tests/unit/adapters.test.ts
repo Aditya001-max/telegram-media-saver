@@ -46,6 +46,26 @@ describe('Telegram Web adapters (sanitized HTML fixtures)', () => {
     expect(webKAdapter.getMediaInfo(items[0]!).restricted).toBe(true);
   });
 
+  it('does not falsely flag an active unrestricted Web K chat when an inactive chat is restricted', () => {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(
+      `<!doctype html><html><body>
+        <div id="column-center">
+          <div class="chat no-forwards" data-peer-id="999">
+            <div class="bubble" data-mid="1"><div class="media-container media-photo"><img src="blob:https://web.telegram.org/old" /></div></div>
+          </div>
+          <div class="chat active" data-peer-id="100">
+            <div class="bubble" data-mid="2"><div class="attachment"><div class="media-container media-photo"><img src="blob:https://web.telegram.org/ok" /></div></div></div>
+          </div>
+        </div>
+      </body></html>`,
+      'text/html',
+    );
+    expect(webKAdapter.isRestrictedChat(doc)).toBe(false);
+    const activePhoto = doc.querySelector('.chat.active .media-photo')!;
+    expect(webKAdapter.getMediaInfo(activePhoto).restricted).toBe(false);
+  });
+
   it('resolves Web A and extracts photo, video, and document metadata', () => {
     const doc = loadFixture('weba-chat.html');
     const adapter = resolveAdapter(doc, new URL('https://web.telegram.org/a/'));

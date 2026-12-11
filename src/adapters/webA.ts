@@ -65,6 +65,16 @@ export const webAAdapter: TelegramAdapter = {
   },
 
   isRestrictedChat(root: ParentNode): boolean {
+    if (root.nodeType === 9) {
+      const activeScope =
+        root.querySelector('#MiddleColumn .MessageList.active') ??
+        root.querySelector('#MiddleColumn');
+      if (!activeScope) return false;
+      return Boolean(
+        activeScope.matches(WEBA_RESTRICTED_SELECTOR) ||
+        activeScope.querySelector(WEBA_RESTRICTED_SELECTOR),
+      );
+    }
     return Boolean(root.querySelector(WEBA_RESTRICTED_SELECTOR));
   },
 
@@ -115,9 +125,7 @@ export const webAAdapter: TelegramAdapter = {
       ?.textContent?.trim();
 
     const restricted = Boolean(
-      item.closest(WEBA_RESTRICTED_SELECTOR) ||
-      messageEl?.matches(WEBA_RESTRICTED_SELECTOR) ||
-      this.isRestrictedChat(item.ownerDocument),
+      item.closest(WEBA_RESTRICTED_SELECTOR) || messageEl?.matches(WEBA_RESTRICTED_SELECTOR),
     );
 
     const monthLabel = item
