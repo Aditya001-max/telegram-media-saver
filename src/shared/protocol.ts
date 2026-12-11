@@ -28,6 +28,7 @@ export type ExtensionMessage =
       type: 'DETECTED_ITEMS';
       client: ClientFlavor;
       items: DetectedMediaItem[];
+      replace?: boolean;
     }
   | {
       type: 'START_DOWNLOAD';

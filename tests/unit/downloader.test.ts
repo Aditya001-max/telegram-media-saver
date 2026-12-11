@@ -156,5 +156,19 @@ describe('downloader', () => {
       }),
     ).rejects.toThrow('Media stream returned 0 bytes');
     expect(emptyClosed).toBe(false);
+
+    const htmlFetch: typeof fetch = async () =>
+      new Response('<html><body>Telegram</body></html>', {
+        status: 200,
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      });
+    await expect(
+      downloadMedia({
+        url: 'https://web.telegram.org/a/progressive/missing',
+        filename: 'missing.mp4',
+        fetchImpl: htmlFetch,
+        createSink: async () => emptySink,
+      }),
+    ).rejects.toThrow('HTML page instead of media');
   });
 });

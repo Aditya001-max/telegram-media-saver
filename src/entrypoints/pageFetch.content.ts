@@ -61,15 +61,40 @@ async function handleFetch(req: PageFetchRequest): Promise<void> {
       headers.Range = req.range;
     }
 
-    const res = await window.fetch(req.url, {
-      method: 'GET',
-      headers,
-      credentials: 'same-origin',
-    });
+    let currentUrl = req.url;
+    let res: Response | null = null;
+    for (let hop = 0; hop < 5; hop++) {
+      res = await window.fetch(currentUrl, {
+        method: 'GET',
+        headers,
+        credentials: 'same-origin',
+        redirect: 'follow',
+      });
+
+      if (res.status >= 300 && res.status < 400 && res.headers.get('Location')) {
+        const nextUrl = new URL(res.headers.get('Location')!, currentUrl).toString();
+        if (!isSafeTelegramUrl(nextUrl)) {
+          break;
+        }
+        currentUrl = nextUrl;
+        continue;
+      }
+      break;
+    }
+
+    if (!res) {
+      throw new Error('No response from page fetch');
+    }
 
     const buffer = await res.arrayBuffer();
     const outHeaders: Record<string, string> = {};
-    for (const key of ['Content-Type', 'Content-Range', 'Content-Length', 'Accept-Ranges']) {
+    for (const key of [
+      'Content-Type',
+      'Content-Range',
+      'Content-Length',
+      'Accept-Ranges',
+      'Location',
+    ]) {
       const value = res.headers.get(key);
       if (value) outHeaders[key] = value;
     }

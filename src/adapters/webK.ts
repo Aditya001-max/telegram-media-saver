@@ -164,6 +164,15 @@ export const webKAdapter: TelegramAdapter = {
     mountInSlot(target, button);
   },
 
+  triggerNativeDownload(item: Element): boolean {
+    const clickable =
+      item.querySelector<HTMLElement>('.document-ico, .document-download, .btn-circle') ??
+      (item.matches('.document-container') ? (item as HTMLElement) : null);
+    if (!clickable) return false;
+    clickable.click();
+    return true;
+  },
+
   async requestPreload(item: Element): Promise<string | null> {
     const existing = this.getStreamUrl(item);
     if (existing) return existing;

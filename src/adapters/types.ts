@@ -24,6 +24,7 @@ export interface TelegramAdapter {
   mountButton(item: Element, button: HTMLElement): void;
   isRestrictedChat(root: ParentNode): boolean;
   requestPreload?(item: Element): Promise<string | null>;
+  triggerNativeDownload?(item: Element): boolean;
   findChannelInfoHeader?(root: ParentNode): Element | null;
   getChannelScrollContainer?(root: ParentNode): HTMLElement | null;
   findChannelMediaTiles?(root: ParentNode): Element[];

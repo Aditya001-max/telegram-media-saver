@@ -106,6 +106,18 @@ export default defineContentScript({
             targetUrl = await adapter.requestPreload(tracked.element);
           }
           if (!targetUrl) {
+            if (
+              tracked.meta.kind === 'document' &&
+              adapter.triggerNativeDownload?.(tracked.element)
+            ) {
+              sendRuntimeMessage({
+                type: 'DONE',
+                itemId,
+                filename: tracked.meta.filename,
+                bytes: tracked.meta.sizeBytes ?? 0,
+              });
+              return;
+            }
             throw new Error(
               'Media stream is not loaded yet. Click Play on the video briefly, then click Retry.',
             );
@@ -321,11 +333,35 @@ export default defineContentScript({
         type: 'DETECTED_ITEMS',
         client: adapter.client,
         items,
+        replace: true,
       });
     };
 
     const scanDocument = (): void => {
       let changed = false;
+
+      // Prune items from unmounted chats unless actively queued or downloading.
+      for (const [id, entry] of itemsById.entries()) {
+        if (
+          !entry.element.isConnected &&
+          entry.status !== 'queued' &&
+          entry.status !== 'downloading'
+        ) {
+          itemsById.delete(id);
+          changed = true;
+        } else if (entry.element.isConnected && !entry.cachedUrl) {
+          const freshUrl = adapter.getStreamUrl(entry.element);
+          if (freshUrl) {
+            entry.cachedUrl = freshUrl;
+            const streamMeta = parseStreamPayload(freshUrl);
+            if (streamMeta?.fileName) entry.meta.filename = streamMeta.fileName;
+            if (streamMeta?.mimeType) entry.meta.mimeType = streamMeta.mimeType;
+            if (streamMeta?.size !== undefined) entry.meta.sizeBytes = streamMeta.size;
+            changed = true;
+          }
+        }
+      }
+
       for (const el of adapter.findMediaItems(document)) {
         if (registerMediaElement(el, adapter)) {
           changed = true;
@@ -345,6 +381,10 @@ export default defineContentScript({
         scanDocument();
       }, 150);
     };
+
+    const onNavigation = () => scheduleScan();
+    window.addEventListener('hashchange', onNavigation);
+    window.addEventListener('popstate', onNavigation);
 
     const observer = new MutationObserver(() => scheduleScan());
     observer.observe(document.body, { childList: true, subtree: true });
@@ -374,6 +414,8 @@ export default defineContentScript({
 
     ctx.onInvalidated(() => {
       observer.disconnect();
+      window.removeEventListener('hashchange', onNavigation);
+      window.removeEventListener('popstate', onNavigation);
       if (scanTimer !== null) clearTimeout(scanTimer);
       channelScanAbort?.abort();
       queue.cancelAll();

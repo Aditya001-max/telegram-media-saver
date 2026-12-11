@@ -7,6 +7,7 @@ import {
   parseDurationLabel,
   parseHumanSize,
   parseStreamPayload,
+  resolveMaybeRelativeUrl,
 } from './shared';
 import type { MediaMetadata, TelegramAdapter } from './types';
 
@@ -16,6 +17,11 @@ const WEBA_MEDIA_SELECTOR = [
   '.Message .File',
   '.Message .RoundVideo',
   '.Message .VideoPlayer',
+  '[data-message-id] .media-inner',
+  '[data-message-id] .File',
+  '[data-message-id] .Audio',
+  '[data-message-id] .VideoPlayer',
+  '#MediaViewer .MediaViewerSlide--active',
   '#MediaViewer .MediaViewerSlide',
 ].join(', ');
 
@@ -153,6 +159,59 @@ export const webAAdapter: TelegramAdapter = {
   mountButton(item: Element, button: HTMLElement): void {
     const target = item.closest('.Message .message-content, .File, .Audio') ?? item;
     mountInSlot(target, button);
+  },
+
+  async requestPreload(item: Element): Promise<string | null> {
+    const existing = this.getStreamUrl(item);
+    if (existing) return existing;
+
+    const kind = inferWebAKind(item);
+    const doc = item.ownerDocument;
+    const hadViewerOpen = Boolean(doc.querySelector('#MediaViewer'));
+    const clickTarget =
+      item.querySelector<HTMLElement>(
+        '.video-play, .file-icon, .media-inner, .VideoPlayer, button:not(.tgms-btn):not(.tgms-cancel-btn), video, audio',
+      ) ?? (item as HTMLElement);
+    clickTarget.click();
+
+    for (let attempt = 0; attempt < 20; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      const inlineUrl = this.getStreamUrl(item);
+      if (inlineUrl) return inlineUrl;
+
+      if (kind === 'video' || kind === 'document') {
+        const viewerMedia = doc.querySelector<HTMLMediaElement>(
+          '#MediaViewer .MediaViewerSlide--active video, #MediaViewer video, #MediaViewer .MediaViewerSlide--active audio',
+        );
+        const rawUrl =
+          viewerMedia?.getAttribute('src') ||
+          viewerMedia?.currentSrc ||
+          viewerMedia?.querySelector('source[src]')?.getAttribute('src');
+        if (rawUrl) {
+          const resolved = resolveMaybeRelativeUrl(rawUrl, doc);
+          if (!hadViewerOpen) {
+            doc
+              .querySelector<HTMLElement>(
+                '#MediaViewer button[aria-label="Close"], #MediaViewer .MediaViewerActions button[title="Close"], #MediaViewer .icon-close',
+              )
+              ?.closest('button')
+              ?.click();
+          }
+          return resolved;
+        }
+      }
+    }
+
+    return this.getStreamUrl(item);
+  },
+
+  triggerNativeDownload(item: Element): boolean {
+    const clickable =
+      item.querySelector<HTMLElement>('.file-icon, .File, .action-button, button:not(.tgms-btn)') ??
+      (item.matches('.File') ? (item as HTMLElement) : null);
+    if (!clickable) return false;
+    clickable.click();
+    return true;
   },
 
   findChannelInfoHeader(root: ParentNode): Element | null {

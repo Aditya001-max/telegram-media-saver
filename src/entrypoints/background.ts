@@ -65,6 +65,18 @@ export default defineBackground(() => {
       if (tabId === undefined) return false;
       const registry = getOrCreateRegistry(tabId);
       registry.client = message.client;
+      const incomingIds = new Set(message.items.map((item) => item.id));
+      if (message.replace) {
+        for (const [id, existing] of registry.items.entries()) {
+          if (
+            !incomingIds.has(id) &&
+            existing.status !== 'queued' &&
+            existing.status !== 'downloading'
+          ) {
+            registry.items.delete(id);
+          }
+        }
+      }
       for (const item of message.items) {
         const existing = registry.items.get(item.id);
         // Preserve active download progress/status while refreshing metadata.

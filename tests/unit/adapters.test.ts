@@ -100,4 +100,20 @@ describe('Telegram Web adapters (sanitized HTML fixtures)', () => {
     expect(infos[1]!.durationSec).toBe(42);
     expect(infos[2]!.filename).toBe('report.zip');
   });
+
+  it('preserves /a/ and /k/ base prefixes for relative progressive/stream URLs without trailing slash', () => {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(
+      `<!doctype html><html><head><base href="https://web.telegram.org/a" /></head><body>
+        <div id="MiddleColumn">
+          <div class="Message" data-message-id="77">
+            <div class="VideoPlayer"><video src="progressive/msg-77"></video></div>
+          </div>
+        </div>
+      </body></html>`,
+      'text/html',
+    );
+    const videoEl = doc.querySelector('.VideoPlayer')!;
+    expect(webAAdapter.getStreamUrl(videoEl)).toBe('https://web.telegram.org/a/progressive/msg-77');
+  });
 });

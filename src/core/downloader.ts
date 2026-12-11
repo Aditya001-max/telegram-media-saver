@@ -115,6 +115,13 @@ export async function downloadMedia(options: DownloadOptions): Promise<DownloadR
           });
 
           if (response.status !== 200 && response.status !== 206) {
+            if (response.status >= 300 && response.status < 400) {
+              const loc = response.headers.get('Location') || 'unknown';
+              throw new HttpStatusError(
+                response.status,
+                `Stream redirected (${response.status} -> ${loc}). Play the video in Telegram first, then retry.`,
+              );
+            }
             throw new HttpStatusError(
               response.status,
               `Stream request failed with status ${response.status}`,
@@ -122,6 +129,11 @@ export async function downloadMedia(options: DownloadOptions): Promise<DownloadR
           }
 
           const contentType = response.headers.get('Content-Type')?.split(';')[0]?.trim();
+          if (contentType === 'text/html') {
+            throw new Error(
+              'Stream URL returned an HTML page instead of media. Play the video briefly in Telegram and retry.',
+            );
+          }
           if (contentType) {
             resolvedMime = contentType;
           }

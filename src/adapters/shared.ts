@@ -127,13 +127,18 @@ export function extractMediaElementSrc(item: Element, kind?: MediaKind): string 
   return href ? resolveMaybeRelativeUrl(href, item.ownerDocument) : null;
 }
 
-function resolveMaybeRelativeUrl(raw: string, doc: Document): string {
+export function resolveMaybeRelativeUrl(raw: string, doc: Document): string {
   if (raw.startsWith('blob:') || raw.startsWith('data:') || /^https?:\/\//i.test(raw)) {
     return raw;
   }
+  let base =
+    doc.baseURI && doc.baseURI !== 'about:blank' ? doc.baseURI : 'https://web.telegram.org/';
   try {
-    const base =
-      doc.baseURI && doc.baseURI !== 'about:blank' ? doc.baseURI : 'https://web.telegram.org/';
+    const parsedBase = new URL(base);
+    if ((parsedBase.pathname === '/a' || parsedBase.pathname === '/k') && !raw.startsWith('/')) {
+      parsedBase.pathname = `${parsedBase.pathname}/`;
+      base = parsedBase.toString();
+    }
     return new URL(raw, base).toString();
   } catch {
     return raw;
