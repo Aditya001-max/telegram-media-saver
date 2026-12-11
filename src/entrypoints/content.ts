@@ -1,6 +1,7 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
 import { browser } from 'wxt/browser';
 import { resolveAdapter, type MediaMetadata, type TelegramAdapter } from '../adapters';
+import { parseStreamPayload } from '../adapters/shared';
 import { scanChannelMedia } from '../core/channelBatch';
 import { downloadMedia } from '../core/downloader';
 import { formatMediaFilename } from '../core/filename';
@@ -103,10 +104,15 @@ export default defineContentScript({
           }
           if (!targetUrl) {
             throw new Error(
-              'Media stream is not loaded yet. Start playing the video briefly, then retry.',
+              'Media stream is not loaded yet. Click Play on the video briefly, then click Retry.',
             );
           }
           tracked.cachedUrl = targetUrl;
+
+          const streamMeta = parseStreamPayload(targetUrl);
+          if (streamMeta?.fileName) tracked.meta.filename = streamMeta.fileName;
+          if (streamMeta?.mimeType) tracked.meta.mimeType = streamMeta.mimeType;
+          if (streamMeta?.size !== undefined) tracked.meta.sizeBytes = streamMeta.size;
 
           const filename = formatMediaFilename(
             {
@@ -170,12 +176,15 @@ export default defineContentScript({
         settings.filenameTemplate,
       );
 
-      // Acquire File System Access handle synchronously from the user gesture for large files.
+      // Only open the native File System Access picker when a stream URL is already ready
+      // and file size exceeds the disk-streaming threshold, avoiding 0-byte placeholders.
+      const readyUrl = tracked.cachedUrl || adapter.getStreamUrl(tracked.element);
       const thresholdBytes = settings.streamThresholdMb * 1024 * 1024;
       const shouldUsePicker =
+        Boolean(readyUrl) &&
         settings.askWhereToSave &&
-        (tracked.meta.kind === 'video' ||
-          (tracked.meta.sizeBytes !== undefined && tracked.meta.sizeBytes >= thresholdBytes));
+        tracked.meta.sizeBytes !== undefined &&
+        tracked.meta.sizeBytes >= thresholdBytes;
 
       let handle: FileHandleLike | null = null;
       if (shouldUsePicker) {

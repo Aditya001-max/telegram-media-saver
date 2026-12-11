@@ -66,6 +66,26 @@ describe('Telegram Web adapters (sanitized HTML fixtures)', () => {
     expect(webKAdapter.getMediaInfo(activePhoto).restricted).toBe(false);
   });
 
+  it('never mistakes a video thumbnail img for a video stream URL', () => {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(
+      `<!doctype html><html><body>
+        <div id="column-center">
+          <div class="bubble" data-mid="55">
+            <div class="attachment">
+              <div class="media-container media-video">
+                <img class="thumbnail" src="blob:https://web.telegram.org/thumb-only" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </body></html>`,
+      'text/html',
+    );
+    const videoContainer = doc.querySelector('.media-video')!;
+    expect(webKAdapter.getStreamUrl(videoContainer)).toBeNull();
+  });
+
   it('resolves Web A and extracts photo, video, and document metadata', () => {
     const doc = loadFixture('weba-chat.html');
     const adapter = resolveAdapter(doc, new URL('https://web.telegram.org/a/'));

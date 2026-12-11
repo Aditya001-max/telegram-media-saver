@@ -89,7 +89,8 @@ export const webAAdapter: TelegramAdapter = {
   },
 
   getStreamUrl(item: Element): string | null {
-    return extractMediaElementSrc(item);
+    const kind = inferWebAKind(item);
+    return extractMediaElementSrc(item, kind);
   },
 
   getMediaInfo(item: Element): MediaMetadata {

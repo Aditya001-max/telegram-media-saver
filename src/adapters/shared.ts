@@ -88,10 +88,22 @@ export function buildMediaId(
 }
 
 /** Extracts the active `src` or download anchor URL from an element or nested media tag. */
-export function extractMediaElementSrc(item: Element): string | null {
-  const direct = item.matches('video, audio, img')
-    ? item
-    : item.querySelector('video, audio, img:not(.emoji):not(.avatar-photo)');
+export function extractMediaElementSrc(item: Element, kind?: MediaKind): string | null {
+  let selector: string;
+  if (kind === 'video') {
+    selector = 'video';
+  } else if (kind === 'audio' || kind === 'voice') {
+    selector = 'audio';
+  } else if (kind === 'photo') {
+    selector =
+      'img:not(.thumbnail):not(.emoji):not(.avatar-photo), img:not(.emoji):not(.avatar-photo)';
+  } else if (kind === 'document') {
+    selector = 'video, audio';
+  } else {
+    selector = 'video, audio, img:not(.emoji):not(.avatar-photo)';
+  }
+
+  const direct = item.matches(selector) ? item : item.querySelector(selector);
   if (direct) {
     const attrSrc = direct.getAttribute('src');
     if (attrSrc && !attrSrc.startsWith('data:image/gif')) {

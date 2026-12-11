@@ -207,6 +207,10 @@ export async function downloadMedia(options: DownloadOptions): Promise<DownloadR
       }
     }
 
+    if (nextOffset <= 0) {
+      throw new Error('Media stream returned 0 bytes');
+    }
+
     const finalSink = await ensureSink(resolvedMime);
     await finalSink.close();
     return {
@@ -269,6 +273,10 @@ async function downloadDirect(
     const bytes = new Uint8Array(await response.arrayBuffer());
     loaded = bytes.byteLength;
     await sink.write(bytes);
+  }
+
+  if (loaded <= 0) {
+    throw new Error('Media stream returned 0 bytes');
   }
 
   options.onProgress?.({ loaded, total: total ?? loaded, progress: 1 });

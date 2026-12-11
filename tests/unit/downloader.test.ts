@@ -133,5 +133,28 @@ describe('downloader', () => {
         createSink: async () => sink,
       }),
     ).rejects.toMatchObject({ name: 'AbortError' });
+
+    const emptyFetch: typeof fetch = async () =>
+      new Response(new Uint8Array(0), {
+        status: 200,
+        headers: { 'Content-Type': 'video/mp4', 'Content-Length': '0' },
+      });
+    let emptyClosed = false;
+    const emptySink: SaveSink = {
+      async write() {},
+      async close() {
+        emptyClosed = true;
+      },
+      async abort() {},
+    };
+    await expect(
+      downloadMedia({
+        url: 'https://web.telegram.org/k/stream/empty',
+        filename: 'empty.mp4',
+        fetchImpl: emptyFetch,
+        createSink: async () => emptySink,
+      }),
+    ).rejects.toThrow('Media stream returned 0 bytes');
+    expect(emptyClosed).toBe(false);
   });
 });

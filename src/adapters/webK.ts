@@ -96,7 +96,8 @@ export const webKAdapter: TelegramAdapter = {
   },
 
   getStreamUrl(item: Element): string | null {
-    return extractMediaElementSrc(item);
+    const kind = inferKind(item);
+    return extractMediaElementSrc(item, kind);
   },
 
   getMediaInfo(item: Element): MediaMetadata {
@@ -166,9 +167,43 @@ export const webKAdapter: TelegramAdapter = {
   async requestPreload(item: Element): Promise<string | null> {
     const existing = this.getStreamUrl(item);
     if (existing) return existing;
-    const playable = item.querySelector<HTMLElement>('.btn-circle.video-play, .media-photo, video');
+
+    const kind = inferKind(item);
+    const doc = item.ownerDocument;
+    const hadViewerOpen = Boolean(doc.querySelector('.media-viewer-whole'));
+    const playable = item.querySelector<HTMLElement>(
+      '.btn-circle.video-play, .video-play, .audio-play, .media-photo, .media-video, video, audio',
+    );
     playable?.click();
-    await new Promise((resolve) => setTimeout(resolve, 350));
+
+    for (let attempt = 0; attempt < 16; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      const inlineUrl = this.getStreamUrl(item);
+      if (inlineUrl) return inlineUrl;
+
+      if (kind === 'video') {
+        const viewerVideo = doc.querySelector<HTMLVideoElement>('.media-viewer-whole video');
+        const viewerUrl =
+          viewerVideo?.getAttribute('src') ||
+          viewerVideo?.currentSrc ||
+          viewerVideo?.querySelector('source[src]')?.getAttribute('src');
+        if (viewerUrl) {
+          const resolved =
+            viewerUrl.startsWith('http') || viewerUrl.startsWith('blob:')
+              ? viewerUrl
+              : new URL(viewerUrl, doc.baseURI || 'https://web.telegram.org/k/').toString();
+          if (!hadViewerOpen) {
+            doc
+              .querySelector<HTMLElement>(
+                '.media-viewer-whole .media-viewer-close, .media-viewer-whole .btn-icon.tgico-close',
+              )
+              ?.click();
+          }
+          return resolved;
+        }
+      }
+    }
+
     return this.getStreamUrl(item);
   },
 
