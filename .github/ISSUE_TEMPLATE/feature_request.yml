@@ -1,0 +1,17 @@
+name: Feature Request
+description: Suggest an improvement within project scope
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature Summary
+      description: Note that bypassing Restrict Saving Content is permanently out of scope.
+    validations:
+      required: true
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Use Case
+    validations:
+      required: true

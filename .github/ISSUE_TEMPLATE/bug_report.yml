@@ -1,0 +1,32 @@
+name: Bug Report
+description: Report a broken selector, download failure, or UI bug
+labels: ['bug']
+body:
+  - type: dropdown
+    id: client
+    attributes:
+      label: Telegram Web Version
+      options:
+        - Web K (/k)
+        - Web A (/a)
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser & Version
+      placeholder: Chrome 131 / Firefox 133
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue. Never paste private messages or personal URLs.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console Output (if any)
+      render: text

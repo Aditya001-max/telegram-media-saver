@@ -1,0 +1,201 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  width: 390px;
+  min-height: 440px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  font-size: 13px;
+}
+
+.popup-shell {
+  display: flex;
+  flex-direction: column;
+  height: 480px;
+}
+
+.popup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid #1e293b;
+}
+
+.popup-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.popup-subtitle {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.popup-header-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.filter-bar {
+  display: flex;
+  gap: 6px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #1e293b;
+  overflow-x: auto;
+}
+
+.filter-pill {
+  padding: 4px 9px;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 11px;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+.filter-pill.is-active {
+  background: #0f766e;
+  border-color: #14b8a6;
+  color: #ffffff;
+}
+
+.media-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 14px;
+}
+
+.empty-state {
+  padding: 48px 16px;
+  text-align: center;
+  color: #94a3b8;
+}
+
+.empty-hint {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.media-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid #1e293b;
+}
+
+.media-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.media-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-details {
+  display: flex;
+  gap: 8px;
+  margin-top: 3px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.kind-badge {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #1e293b;
+  color: #5eead4;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+
+.status-completed {
+  color: #4ade80;
+}
+
+.status-error {
+  color: #f87171;
+}
+
+.progress-track {
+  margin-top: 5px;
+  height: 4px;
+  border-radius: 999px;
+  background: #1e293b;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: #14b8a6;
+}
+
+.error-text {
+  margin-top: 3px;
+  font-size: 11px;
+  color: #fca5a5;
+}
+
+.popup-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid #1e293b;
+  background: #0b1220;
+}
+
+.footer-secondary {
+  display: flex;
+  gap: 6px;
+}
+
+.primary-btn {
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #0f766e;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ghost-btn,
+.small-btn {
+  padding: 5px 9px;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  background: #1e293b;
+  color: #e2e8f0;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.small-btn--danger {
+  border-color: #ef4444;
+  background: #7f1d1d;
+}
