@@ -105,6 +105,19 @@
   display: none;
 }
 
+.tgms-btn-error {
+  max-width: 240px;
+  font-size: 11px;
+  color: #fca5a5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tgms-btn-error[hidden] {
+  display: none;
+}
+
 .tgms-channel-bar {
   display: flex;
   flex-wrap: wrap;

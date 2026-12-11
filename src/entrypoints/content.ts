@@ -5,6 +5,7 @@ import { parseStreamPayload } from '../adapters/shared';
 import { scanChannelMedia } from '../core/channelBatch';
 import { downloadMedia } from '../core/downloader';
 import { formatMediaFilename } from '../core/filename';
+import { createPageAwareFetch } from '../core/pageFetchBridge';
 import { DownloadQueue } from '../core/queue';
 import { SaveCancelledError, tryAcquireSaveFileHandle, type FileHandleLike } from '../core/save';
 import type { DetectedMediaItem, DownloadStatus, ExtensionMessage } from '../shared/protocol';
@@ -43,6 +44,7 @@ export default defineContentScript({
     const itemsById = new Map<string, TrackedItem>();
     const usedFilenames = new Set<string>();
     const pendingHandles = new Map<string, FileHandleLike | null>();
+    const pageFetch = createPageAwareFetch();
     let channelScanAbort: AbortController | null = null;
     let channelBar: ChannelBarController | null = null;
 
@@ -78,6 +80,7 @@ export default defineContentScript({
       onError: (id, err) => {
         pendingHandles.delete(id);
         const msg = err instanceof Error ? err.message : 'Download failed';
+        console.error('[Media Saver] Download error for', id, msg, err);
         updateItemState(id, 'error', 0, msg);
         sendRuntimeMessage({ type: 'ERROR', itemId: id, error: msg });
       },
@@ -138,6 +141,7 @@ export default defineContentScript({
             chunkDelayMs: settings.chunkDelayMs,
             signal,
             fileHandle,
+            fetchImpl: pageFetch,
             onProgress: ({ loaded, total, progress }) => {
               updateItemState(itemId, 'downloading', progress);
               sendRuntimeMessage({

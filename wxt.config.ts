@@ -30,7 +30,7 @@ export default defineConfig({
     browser_specific_settings: {
       gecko: {
         id: 'media-saver-telegram-web@opensource.local',
-        strict_min_version: '121.0',
+        strict_min_version: '128.0',
         data_collection_permissions: {
           required: ['none'],
         },

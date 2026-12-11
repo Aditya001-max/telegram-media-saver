@@ -56,7 +56,11 @@ export function createMediaButton(doc: Document, options: CreateButtonOptions): 
     options.onCancel();
   });
 
-  root.append(mainBtn, cancelBtn);
+  const errorEl = doc.createElement('span');
+  errorEl.className = 'tgms-btn-error';
+  errorEl.hidden = true;
+
+  root.append(mainBtn, cancelBtn, errorEl);
 
   const idleLabel = defaultLabelForKind(options.kind);
 
@@ -64,6 +68,8 @@ export function createMediaButton(doc: Document, options: CreateButtonOptions): 
     const pct = Math.max(0, Math.min(100, Math.round(progress * 100)));
     mainBtn.dataset.status = status;
     progressFill.style.width = status === 'downloading' ? `${pct}%` : '0%';
+    errorEl.hidden = status !== 'error' || !detail;
+    errorEl.textContent = status === 'error' && detail ? detail : '';
 
     if (status === 'restricted') {
       mainBtn.disabled = true;
